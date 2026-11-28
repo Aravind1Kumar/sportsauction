@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { TEAMS } from '../data/teams';
 import { formatMoney } from '../utils/rules';
+import { multiplayer } from '../utils/multiplayer';
 import { 
   Trophy, 
   Copy, 
@@ -16,7 +17,9 @@ import {
   ArrowLeft,
   Shield,
   Clock,
-  DollarSign
+  DollarSign,
+  Wifi,
+  Radio
 } from 'lucide-react';
 
 export default function WaitingRoom({
@@ -37,6 +40,11 @@ export default function WaitingRoom({
   ]);
   const [inputText, setInputText] = useState('');
   const [fillBots, setFillBots] = useState(false);
+  const [isRelayConnected, setIsRelayConnected] = useState(multiplayer.isConnected);
+
+  useEffect(() => {
+    return multiplayer.subscribeStatus((connected) => setIsRelayConnected(connected));
+  }, []);
 
   const chatMessages = externalChatMessages || localChatMessages;
 
@@ -97,12 +105,20 @@ export default function WaitingRoom({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xl font-black text-white uppercase">
                 Room <span className="text-amber-400">{room.code}</span>
               </span>
               <span className="text-[11px] font-black bg-amber-500/20 text-amber-400 border border-amber-500/40 px-2.5 py-0.5 rounded-full">
                 {room.modeName || 'IPL Mega Auction'}
+              </span>
+              <span className={`inline-flex items-center gap-1.5 text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
+                isRelayConnected 
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' 
+                  : 'bg-amber-500/15 text-amber-400 border-amber-500/30 animate-pulse'
+              }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${isRelayConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                <span>{isRelayConnected ? 'Live Relay 🟢' : 'Connecting Relay 🟡'}</span>
               </span>
             </div>
             <p className="text-xs text-slate-400">Pre-Auction Lobby • Claim your franchise & invite friends</p>
@@ -302,11 +318,17 @@ export default function WaitingRoom({
             ) : (
               <div className="text-center py-4 px-4 bg-slate-950/80 rounded-2xl border border-slate-800 text-xs text-slate-300 space-y-2">
                 <div className="font-black text-amber-400 flex items-center justify-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-                  <span>Connected to Room {room.code}</span>
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>
+                    {humanPlayersCount >= 2 
+                      ? `Connected • ${humanPlayersCount} Players in Room` 
+                      : `Connected to Room ${room.code}`}
+                  </span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Waiting for room host to launch the auction arena when all players are ready...
+                  {humanPlayersCount >= 2
+                    ? 'All players ready! Waiting for room host to launch the auction arena...'
+                    : 'Waiting for room host and players to claim franchises...'}
                 </p>
               </div>
             )}
