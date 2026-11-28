@@ -1,4 +1,9 @@
-// Global Two-Way State Sync & Real-Time Cloud Relay for Sports Auction
+// High-Performance Hybrid Multiplayer Engine for Sports Auction
+// 1. Direct Local WebSocket Relay (/auction-ws on Vite or node server) - 0ms latency, zero rate limits
+// 2. WebRTC Peer-to-Peer Data Channels via PeerJS (cross-device over internet)
+// 3. BroadcastChannel & LocalStorage fallback (same-browser tabs)
+
+import Peer from 'peerjs';
 
 class MultiplayerManager {
   constructor() {
@@ -7,154 +12,190 @@ class MultiplayerManager {
     this.userTeamId = null;
     this.userName = '';
     this.clientId = 'client_' + Math.random().toString(36).substr(2, 9);
+    
+    // Transports
     this.channel = null;
-    this.ws = null;
-    this.wsConnected = false;
-    this.pollTimer = null;
-    this.heartbeatTimer = null;
-    this.reconnectTimer = null;
+    this.localWs = null;
+    this.peer = null;
+    this.peerConnections = new Set();
+    this.hostConn = null;
+    
+    // Status & Listeners
     this.listeners = new Set();
-    this.processedMessageIds = new Set();
     this.processedActionKeys = new Set();
-    this.lastPollTimestamp = Math.floor(Date.now() / 1000) - 10;
+    this.heartbeatTimer = null;
   }
 
-  // Initialize room sync
   init(roomCode, isHost = false, userTeamId = null, userName = '') {
     this.cleanup();
     this.roomCode = (roomCode || '').toUpperCase().trim();
     this.isHost = isHost;
     this.userTeamId = userTeamId;
     this.userName = userName;
-    this.lastPollTimestamp = Math.floor(Date.now() / 1000) - 10;
 
     if (!this.roomCode) return;
 
-    // 1. Setup local BroadcastChannel (for instant tab-to-tab on same browser)
+    // 1. Local BroadcastChannel (Same-device tabs)
     if (typeof window !== 'undefined' && window.BroadcastChannel) {
       try {
         this.channel = new BroadcastChannel(`sports_auction_${this.roomCode}`);
-        this.channel.onmessage = (event) => {
-          if (event.data && event.data.senderId !== this.clientId) {
-            this.handleIncomingPayload(event.data);
+        this.channel.onmessage = (e) => {
+          if (e.data && e.data.senderId !== this.clientId) {
+            this.handleIncomingPayload(e.data);
           }
         };
-      } catch (e) {
-        console.warn('BroadcastChannel error:', e);
-      }
+      } catch (e) {}
     }
 
-    // 2. Setup localStorage storage event listener (cross-window fallback)
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', this.handleStorageEvent);
     }
 
-    // 3. Connect to Global Cloud Relay (Phone <-> PC cross-device)
-    this.connectCloudRelay();
+    // 2. Direct Server WebSocket Relay (/auction-ws)
+    this.connectLocalWebSocket();
+
+    // 3. WebRTC Peer-to-Peer Relay (Phone <-> PC)
+    this.connectPeerJS();
   }
 
-  connectCloudRelay() {
-    if (!this.roomCode || typeof window === 'undefined') return;
-
-    const topic = `sports-auction-${this.roomCode.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-    const wsUrl = `wss://ntfy.sh/${topic}/ws`;
-
-    // Connect WebSocket
+  connectLocalWebSocket() {
+    if (typeof window === 'undefined' || !window.location) return;
     try {
-      if (this.ws) {
-        try { this.ws.close(); } catch (e) {}
-      }
+      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${proto}//${window.location.host}/auction-ws`;
+      this.localWs = new WebSocket(wsUrl);
 
-      this.ws = new WebSocket(wsUrl);
+      this.localWs.onopen = () => {
+        console.log('[Multiplayer] Connected to server relay for room:', this.roomCode);
+        this.localWs.send(JSON.stringify({
+          type: 'SUBSCRIBE_ROOM',
+          roomCode: this.roomCode
+        }));
 
-      this.ws.onopen = () => {
-        console.log('[Multiplayer Relay] Connected for room:', this.roomCode);
-        this.wsConnected = true;
-
-        // Guest immediately signals presence and asks for room sync
         if (!this.isHost) {
-          this.broadcast({
-            type: 'REQUEST_ROOM_SYNC',
-            teamId: this.userTeamId,
-            ownerName: this.userName
-          });
+          // Announce presence immediately
           this.broadcast({
             type: 'PLAYER_JOINED',
             teamId: this.userTeamId,
             ownerName: this.userName
           });
+          this.broadcast({
+            type: 'REQUEST_ROOM_SYNC',
+            teamId: this.userTeamId,
+            ownerName: this.userName
+          });
         }
       };
 
-      this.ws.onmessage = (event) => {
+      this.localWs.onmessage = (e) => {
         try {
-          const raw = JSON.parse(event.data);
-          if (raw.event === 'message' && raw.message) {
-            if (raw.id) {
-              if (this.processedMessageIds.has(raw.id)) return;
-              this.markMessageProcessed(raw.id);
-            }
-
-            const data = JSON.parse(raw.message);
-            if (data && data.senderId !== this.clientId) {
-              this.handleIncomingPayload(data);
-            }
+          const data = JSON.parse(e.data);
+          if (data && data.senderId !== this.clientId) {
+            this.handleIncomingPayload(data);
           }
         } catch (err) {}
       };
 
-      this.ws.onclose = () => {
-        this.wsConnected = false;
-        if (this.roomCode) {
-          this.reconnectTimer = setTimeout(() => this.connectCloudRelay(), 3000);
-        }
+      this.localWs.onerror = () => {
+        // Expected if hosted on static CDN without WebSocket server
       };
-
-      this.ws.onerror = () => {
-        this.wsConnected = false;
-      };
-    } catch (e) {
-      this.wsConnected = false;
-    }
-
-    // 4. Background HTTP Polling (every 3s) as a reliable safety net
-    if (this.pollTimer) clearInterval(this.pollTimer);
-    this.pollTimer = setInterval(async () => {
-      if (!this.roomCode) return;
-      try {
-        const since = this.lastPollTimestamp;
-        const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${since}`);
-        this.lastPollTimestamp = Math.floor(Date.now() / 1000);
-
-        if (res.ok) {
-          const text = await res.text();
-          const lines = text.trim().split('\n').filter(Boolean);
-          for (const line of lines) {
-            try {
-              const raw = JSON.parse(line);
-              if (raw.event === 'message' && raw.message) {
-                if (raw.id) {
-                  if (this.processedMessageIds.has(raw.id)) continue;
-                  this.markMessageProcessed(raw.id);
-                }
-
-                const data = JSON.parse(raw.message);
-                if (data && data.senderId !== this.clientId) {
-                  this.handleIncomingPayload(data);
-                }
-              }
-            } catch (e) {}
-          }
-        }
-      } catch (e) {}
-    }, 3000);
+    } catch (e) {}
   }
 
-  markMessageProcessed(id) {
-    this.processedMessageIds.add(id);
-    if (this.processedMessageIds.size > 500) {
-      const first = this.processedMessageIds.values().next().value;
-      this.processedMessageIds.delete(first);
+  connectPeerJS() {
+    if (typeof window === 'undefined') return;
+
+    const peerRoomId = `sports-auction-${this.roomCode.toLowerCase()}`;
+
+    try {
+      if (this.isHost) {
+        // Host creates the authoritative room peer ID
+        this.peer = new Peer(peerRoomId, {
+          debug: 1,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:global.stun.twilio.com:3478' }
+            ]
+          }
+        });
+
+        this.peer.on('open', (id) => {
+          console.log('[WebRTC Host] Ready on room peer ID:', id);
+        });
+
+        this.peer.on('connection', (conn) => {
+          console.log('[WebRTC Host] Guest connected:', conn.peer);
+          this.peerConnections.add(conn);
+
+          conn.on('data', (data) => {
+            this.handleIncomingPayload(data);
+            // Re-broadcast to all other guests
+            this.peerConnections.forEach((other) => {
+              if (other !== conn && other.open) {
+                try { other.send(data); } catch (e) {}
+              }
+            });
+          });
+
+          conn.on('close', () => {
+            this.peerConnections.delete(conn);
+          });
+        });
+
+        this.peer.on('error', (err) => {
+          console.warn('[WebRTC Host Notice]:', err.type);
+        });
+      } else {
+        // Guest connects directly to Host
+        this.peer = new Peer({
+          debug: 1,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:global.stun.twilio.com:3478' }
+            ]
+          }
+        });
+
+        this.peer.on('open', () => {
+          console.log('[WebRTC Guest] Connecting to Host:', peerRoomId);
+          const conn = this.peer.connect(peerRoomId, { reliable: true });
+          this.hostConn = conn;
+
+          conn.on('open', () => {
+            console.log('[WebRTC Guest] Connected to Host!');
+            conn.send({
+              type: 'PLAYER_JOINED',
+              teamId: this.userTeamId,
+              ownerName: this.userName,
+              roomCode: this.roomCode,
+              senderId: this.clientId
+            });
+            conn.send({
+              type: 'REQUEST_ROOM_SYNC',
+              teamId: this.userTeamId,
+              ownerName: this.userName,
+              roomCode: this.roomCode,
+              senderId: this.clientId
+            });
+          });
+
+          conn.on('data', (data) => {
+            this.handleIncomingPayload(data);
+          });
+
+          conn.on('error', (err) => {
+            console.warn('[WebRTC Guest Conn Error]:', err);
+          });
+        });
+
+        this.peer.on('error', (err) => {
+          console.warn('[WebRTC Guest Notice]:', err.type);
+        });
+      }
+    } catch (e) {
+      console.warn('PeerJS init error:', e);
     }
   }
 
@@ -173,7 +214,7 @@ class MultiplayerManager {
     this.notifyListeners(payload);
   }
 
-  // Start two-way continuous heartbeat to ensure mobile & PC always see each other
+  // Start two-way continuous heartbeat
   startHeartbeat(getStateCallback) {
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
 
@@ -198,7 +239,7 @@ class MultiplayerManager {
           });
         }
       } catch (e) {}
-    }, 2500);
+    }, 2000);
   }
 
   handleStorageEvent = (e) => {
@@ -212,7 +253,7 @@ class MultiplayerManager {
     }
   };
 
-  // Broadcast an action to all connected participants (Mobile + PC + Tabs)
+  // Broadcast an action to all connected participants across all transports
   broadcast(action) {
     if (!this.roomCode) return;
 
@@ -227,31 +268,37 @@ class MultiplayerManager {
       timestamp: Date.now()
     };
 
-    // Mark as locally processed so we never process our own broadcast
+    // Mark as locally processed so we never re-process our own message
     this.processedActionKeys.add(msgId);
 
-    // 1. BroadcastChannel (local tabs on same computer)
+    // Transport 1: Local server WebSocket (Instant local Wi-Fi / LAN)
+    if (this.localWs && this.localWs.readyState === 1) {
+      try {
+        this.localWs.send(JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    // Transport 2: WebRTC PeerJS
+    if (this.isHost) {
+      this.peerConnections.forEach((conn) => {
+        if (conn && conn.open) {
+          try { conn.send(payload); } catch (e) {}
+        }
+      });
+    } else if (this.hostConn && this.hostConn.open) {
+      try { this.hostConn.send(payload); } catch (e) {}
+    }
+
+    // Transport 3: BroadcastChannel (Same computer browser tabs)
     if (this.channel) {
       try { this.channel.postMessage(payload); } catch (e) {}
     }
 
-    // 2. LocalStorage trigger
+    // Transport 4: LocalStorage trigger
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(`sports_auction_sync_${this.roomCode}`, JSON.stringify(payload));
       } catch (e) {}
-    }
-
-    // 3. Global Cloud Relay (Phone <-> PC cross-device over internet)
-    const topic = `sports-auction-${this.roomCode.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-    try {
-      fetch(`https://ntfy.sh/${topic}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      }).catch(() => {});
-    } catch (e) {
-      console.warn('Relay publish error:', e);
     }
   }
 
@@ -270,7 +317,6 @@ class MultiplayerManager {
     });
   }
 
-  // Save room snapshot to localStorage so local guests can read initial info
   saveRoomSnapshot(roomData) {
     if (!this.roomCode || typeof window === 'undefined') return;
     try {
@@ -293,14 +339,6 @@ class MultiplayerManager {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
-    if (this.pollTimer) {
-      clearInterval(this.pollTimer);
-      this.pollTimer = null;
-    }
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
     if (this.channel) {
       try { this.channel.close(); } catch (e) {}
       this.channel = null;
@@ -308,11 +346,19 @@ class MultiplayerManager {
     if (typeof window !== 'undefined') {
       window.removeEventListener('storage', this.handleStorageEvent);
     }
-    if (this.ws) {
-      try { this.ws.close(); } catch (e) {}
-      this.ws = null;
+    if (this.localWs) {
+      try { this.localWs.close(); } catch (e) {}
+      this.localWs = null;
     }
-    this.wsConnected = false;
+    if (this.hostConn) {
+      try { this.hostConn.close(); } catch (e) {}
+      this.hostConn = null;
+    }
+    if (this.peer) {
+      try { this.peer.destroy(); } catch (e) {}
+      this.peer = null;
+    }
+    this.peerConnections.clear();
     this.listeners.clear();
   }
 }
