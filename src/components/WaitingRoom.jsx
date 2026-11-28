@@ -36,7 +36,7 @@ export default function WaitingRoom({
     { sender: 'System', text: 'Waiting for players to join and claim their franchises...', time: 'Just now' }
   ]);
   const [inputText, setInputText] = useState('');
-  const [fillBots, setFillBots] = useState(true);
+  const [fillBots, setFillBots] = useState(false);
 
   const chatMessages = externalChatMessages || localChatMessages;
 
@@ -269,47 +269,45 @@ export default function WaitingRoom({
             {isHost ? (
               <div className="space-y-3">
                 <button
+                  disabled={humanPlayersCount < 2 && !fillBots}
                   onClick={() => onStartAuction({ fillBots })}
-                  className="w-full py-4 px-4 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base uppercase rounded-2xl shadow-[0_10px_25px_rgba(16,185,129,0.35)] transition-all flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  className={`w-full py-4 px-4 font-black text-base uppercase rounded-2xl transition-all flex items-center justify-center gap-2 ${
+                    humanPlayersCount >= 2 || fillBots
+                      ? 'bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-[0_10px_25px_rgba(16,185,129,0.35)] cursor-pointer transform hover:scale-[1.02] active:scale-[0.98]'
+                      : 'bg-slate-800/80 text-slate-500 border border-slate-700/60 cursor-not-allowed opacity-60'
+                  }`}
                 >
-                  <Play className="w-5 h-5 fill-slate-950" />
+                  <Play className="w-5 h-5 fill-current" />
                   <span>
                     {humanPlayersCount >= 2
-                      ? `Start Multiplayer Auction (${humanPlayersCount} Ready) 🔨`
-                      : `Start Auction Arena Now 🔨`
-                    }
+                      ? `Start Multiplayer Auction (${humanPlayersCount} Players Ready) 🔨`
+                      : fillBots
+                      ? `Start Auction with Bots 🔨`
+                      : `Waiting for Players (${humanPlayersCount}/2 Min) 🔒`}
                   </span>
                 </button>
 
-                {humanPlayersCount < 2 && (
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs">
-                    <div className="flex items-center gap-1.5 text-amber-300 font-bold mb-0.5">
-                      <Users className="w-3.5 h-3.5 animate-pulse" />
-                      <span>Waiting for friends to join ({humanPlayersCount}/10)</span>
+                {humanPlayersCount < 2 && !fillBots && (
+                  <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs">
+                    <div className="flex items-center gap-2 text-amber-300 font-bold mb-1">
+                      <Users className="w-4 h-4 animate-pulse text-amber-400" />
+                      <span>Minimum 2 Human Players Required</span>
                     </div>
-                    <p className="text-slate-300 text-[11px]">
-                      Share room code <strong className="text-amber-400 font-mono">{room.code}</strong>. You can click <strong>Start Auction Arena Now 🔨</strong> above anytime to begin with AI bots filling open slots!
+                    <p className="text-slate-300 text-[11px] leading-relaxed">
+                      At least one friend must join room <strong className="text-amber-400 font-mono tracking-wider">{room.code}</strong> before you can start the multiplayer auction. Share your code or direct link above!
                     </p>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="space-y-2">
-                <div className="text-center py-3 px-3 bg-slate-950/80 rounded-2xl border border-slate-800 text-xs text-slate-300 space-y-1">
-                  <div className="font-black text-amber-400 flex items-center justify-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                    <span>Connected to Room {room.code}</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400">Waiting for room host to launch the auction arena...</p>
+              <div className="text-center py-4 px-4 bg-slate-950/80 rounded-2xl border border-slate-800 text-xs text-slate-300 space-y-2">
+                <div className="font-black text-amber-400 flex items-center justify-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+                  <span>Connected to Room {room.code}</span>
                 </div>
-
-                <button
-                  onClick={() => onStartAuction({ fillBots: true })}
-                  className="w-full py-3 px-3 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs uppercase rounded-xl transition-all flex items-center justify-center gap-2 shadow"
-                >
-                  <Play className="w-4 h-4 fill-slate-950" />
-                  <span>Enter Auction Arena Directly 🔨</span>
-                </button>
+                <p className="text-xs text-slate-400">
+                  Waiting for room host to launch the auction arena when all players are ready...
+                </p>
               </div>
             )}
           </div>

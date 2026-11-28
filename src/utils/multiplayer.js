@@ -245,13 +245,10 @@ class MultiplayerManager {
     // 3. Global Cloud Relay (Phone <-> PC cross-device over internet)
     const topic = `sports-auction-${this.roomCode.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
     try {
-      fetch('https://ntfy.sh', {
+      fetch(`https://ntfy.sh/${topic}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic,
-          message: JSON.stringify(payload)
-        })
+        body: JSON.stringify(payload)
       }).catch(() => {});
     } catch (e) {
       console.warn('Relay publish error:', e);

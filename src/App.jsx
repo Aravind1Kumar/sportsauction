@@ -280,6 +280,9 @@ export default function App() {
         case 'START_AUCTION': {
           setTeams(action.teams);
           setPool(action.pool || [...PLAYERS]);
+          if (typeof action.fillBots !== 'undefined') {
+            setRoom(prev => ({ ...prev, fillBots: !!action.fillBots }));
+          }
           setCurrentIndex(0);
           setCurrentPrice(0);
           setHighestBidder(null);
@@ -458,6 +461,17 @@ export default function App() {
 
   // Start Auction from Waiting Room
   const handleStartAuctionFromWaiting = ({ fillBots }) => {
+    const humanCount = room.claimedTeams ? Object.keys(room.claimedTeams).length : 1;
+    if (humanCount < 2 && !fillBots) {
+      return;
+    }
+
+    const updatedRoom = {
+      ...room,
+      fillBots: !!fillBots
+    };
+    setRoom(updatedRoom);
+
     const isMini = room.gameMode === 'mini';
 
     const initializedTeams = TEAMS.map(t => {
@@ -500,7 +514,8 @@ export default function App() {
       type: 'START_AUCTION',
       teams: initializedTeams,
       pool: PLAYERS,
-      gameMode: room.gameMode
+      gameMode: room.gameMode,
+      fillBots: !!fillBots
     });
   };
 
@@ -735,9 +750,10 @@ export default function App() {
     return () => clearInterval(interval);
   }, [screen, roundState, isHost, isPaused, currentPlayer, currentPrice, highestBidder, soldCelebration, maxTimer, currentIndex]);
 
-  // AI Franchise Bots Simulation Hook (Paced realistically: runs ONLY during 'bidding' with 3.5s-6s delay!)
+  // AI Franchise Bots Simulation Hook (Runs ONLY if fillBots is explicitly enabled!)
   useEffect(() => {
     if (screen !== 'auction' || roundState !== 'bidding' || !isHost || isPaused || !currentPlayer || soldCelebration) return;
+    if (!room?.fillBots) return; // In multiplayer mode, NEVER let bots bid unless fillBots is checked!
 
     // Give human players comfortable 3.5s to 6.5s thinking and bidding window!
     const delay = Math.random() * 3000 + 3500;
