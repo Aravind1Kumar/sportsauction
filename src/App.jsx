@@ -79,6 +79,10 @@ export default function App() {
   isHostRef.current = isHost;
   const roomRef = useRef(room);
   roomRef.current = room;
+  const userTeamIdRef = useRef(userTeamId);
+  userTeamIdRef.current = userTeamId;
+  const userNameRef = useRef(userName);
+  userNameRef.current = userName;
   const screenRef = useRef(screen);
   screenRef.current = screen;
   const roundStateRef = useRef(roundState);
@@ -139,12 +143,10 @@ export default function App() {
         case 'GUEST_HEARTBEAT':
         case 'PLAYER_JOINED': {
           const { teamId, ownerName } = action;
-          if (!teamId) break;
+          if (!teamId || !ownerName) break;
 
           setRoom(prev => {
-            if (prev.claimedTeams && prev.claimedTeams[teamId]?.name === ownerName) {
-              return prev;
-            }
+            const alreadyClaimed = prev.claimedTeams && prev.claimedTeams[teamId]?.name === ownerName;
             const updated = {
               ...prev,
               claimedTeams: {
@@ -154,14 +156,19 @@ export default function App() {
             };
             if (isHostRef.current) {
               multiplayer.saveRoomSnapshot(updated);
-              multiplayer.broadcast({
-                type: 'HOST_HEARTBEAT',
-                room: updated,
-                screen: screenRef.current,
-                roundState: roundStateRef.current
-              });
+              // Always broadcast updated room state back so newly connected guests populate their lobby
+              setTimeout(() => {
+                multiplayer.broadcast({
+                  type: 'HOST_HEARTBEAT',
+                  room: updated,
+                  screen: screenRef.current,
+                  roundState: roundStateRef.current,
+                  currentPrice: currentPriceRef.current,
+                  highestBidder: highestBidderRef.current
+                });
+              }, 50);
             }
-            return updated;
+            return alreadyClaimed ? prev : updated;
           });
 
           const team = TEAMS.find(t => t.id === teamId);
@@ -181,7 +188,23 @@ export default function App() {
         case 'HOST_HEARTBEAT':
         case 'SYNC_ROOM_STATE': {
           if (action.room) {
-            setRoom(action.room);
+            setRoom(prev => {
+              const myTeamId = userTeamIdRef.current;
+              const myName = userNameRef.current;
+              const mergedClaimed = {
+                ...(action.room.claimedTeams || {})
+              };
+              // Preserve current user's team if host snapshot was slightly behind
+              if (myTeamId && myName && !isHostRef.current && screenRef.current === 'waiting') {
+                if (!mergedClaimed[myTeamId]) {
+                  mergedClaimed[myTeamId] = { name: myName, isHost: false };
+                }
+              }
+              return {
+                ...action.room,
+                claimedTeams: mergedClaimed
+              };
+            });
             if (action.room.bidTimer) {
               setMaxTimer(action.room.bidTimer);
             }
@@ -220,10 +243,12 @@ export default function App() {
         case 'REQUEST_ROOM_SYNC': {
           if (isHostRef.current) {
             multiplayer.broadcast({
-              type: 'HOST_HEARTBEAT',
+              type: 'SYNC_ROOM_STATE',
               room: roomRef.current,
               screen: screenRef.current,
-              roundState: roundStateRef.current
+              roundState: roundStateRef.current,
+              currentPrice: currentPriceRef.current,
+              highestBidder: highestBidderRef.current
             });
           }
           break;

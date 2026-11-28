@@ -9,28 +9,34 @@ class MultiplayerManager {
     this.clientId = 'client_' + Math.random().toString(36).substr(2, 9);
     this.channel = null;
     this.ws = null;
+    this.wsConnected = false;
     this.pollTimer = null;
     this.heartbeatTimer = null;
     this.reconnectTimer = null;
     this.listeners = new Set();
-    this.lastProcessedMessageId = null;
+    this.processedMessageIds = new Set();
+    this.processedActionKeys = new Set();
+    this.lastPollTimestamp = Math.floor(Date.now() / 1000) - 10;
   }
 
   // Initialize room sync
   init(roomCode, isHost = false, userTeamId = null, userName = '') {
     this.cleanup();
-    this.roomCode = roomCode.toUpperCase().trim();
+    this.roomCode = (roomCode || '').toUpperCase().trim();
     this.isHost = isHost;
     this.userTeamId = userTeamId;
     this.userName = userName;
+    this.lastPollTimestamp = Math.floor(Date.now() / 1000) - 10;
 
-    // 1. Setup local BroadcastChannel (for same-computer tabs)
+    if (!this.roomCode) return;
+
+    // 1. Setup local BroadcastChannel (for instant tab-to-tab on same browser)
     if (typeof window !== 'undefined' && window.BroadcastChannel) {
       try {
         this.channel = new BroadcastChannel(`sports_auction_${this.roomCode}`);
         this.channel.onmessage = (event) => {
           if (event.data && event.data.senderId !== this.clientId) {
-            this.notifyListeners(event.data);
+            this.handleIncomingPayload(event.data);
           }
         };
       } catch (e) {
@@ -55,15 +61,25 @@ class MultiplayerManager {
 
     // Connect WebSocket
     try {
+      if (this.ws) {
+        try { this.ws.close(); } catch (e) {}
+      }
+
       this.ws = new WebSocket(wsUrl);
 
       this.ws.onopen = () => {
         console.log('[Multiplayer Relay] Connected for room:', this.roomCode);
+        this.wsConnected = true;
 
-        // Guest immediately signals presence to host upon connection
+        // Guest immediately signals presence and asks for room sync
         if (!this.isHost) {
           this.broadcast({
-            type: 'GUEST_HEARTBEAT',
+            type: 'REQUEST_ROOM_SYNC',
+            teamId: this.userTeamId,
+            ownerName: this.userName
+          });
+          this.broadcast({
+            type: 'PLAYER_JOINED',
             teamId: this.userTeamId,
             ownerName: this.userName
           });
@@ -74,32 +90,42 @@ class MultiplayerManager {
         try {
           const raw = JSON.parse(event.data);
           if (raw.event === 'message' && raw.message) {
-            if (raw.id && raw.id === this.lastProcessedMessageId) return;
-            this.lastProcessedMessageId = raw.id;
+            if (raw.id) {
+              if (this.processedMessageIds.has(raw.id)) return;
+              this.markMessageProcessed(raw.id);
+            }
 
             const data = JSON.parse(raw.message);
-            if (data.senderId !== this.clientId) {
-              this.notifyListeners(data);
+            if (data && data.senderId !== this.clientId) {
+              this.handleIncomingPayload(data);
             }
           }
         } catch (err) {}
       };
 
       this.ws.onclose = () => {
+        this.wsConnected = false;
         if (this.roomCode) {
           this.reconnectTimer = setTimeout(() => this.connectCloudRelay(), 3000);
         }
       };
 
-      this.ws.onerror = () => {};
-    } catch (e) {}
+      this.ws.onerror = () => {
+        this.wsConnected = false;
+      };
+    } catch (e) {
+      this.wsConnected = false;
+    }
 
-    // 4. Background HTTP Polling (every 1.5s) to guarantee zero message loss on mobile browsers
+    // 4. Background HTTP Polling (every 3s) as a reliable safety net
     if (this.pollTimer) clearInterval(this.pollTimer);
     this.pollTimer = setInterval(async () => {
       if (!this.roomCode) return;
       try {
-        const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1`);
+        const since = this.lastPollTimestamp;
+        const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=${since}`);
+        this.lastPollTimestamp = Math.floor(Date.now() / 1000);
+
         if (res.ok) {
           const text = await res.text();
           const lines = text.trim().split('\n').filter(Boolean);
@@ -107,19 +133,44 @@ class MultiplayerManager {
             try {
               const raw = JSON.parse(line);
               if (raw.event === 'message' && raw.message) {
-                if (raw.id && raw.id === this.lastProcessedMessageId) continue;
-                this.lastProcessedMessageId = raw.id;
+                if (raw.id) {
+                  if (this.processedMessageIds.has(raw.id)) continue;
+                  this.markMessageProcessed(raw.id);
+                }
 
                 const data = JSON.parse(raw.message);
-                if (data.senderId !== this.clientId) {
-                  this.notifyListeners(data);
+                if (data && data.senderId !== this.clientId) {
+                  this.handleIncomingPayload(data);
                 }
               }
             } catch (e) {}
           }
         }
       } catch (e) {}
-    }, 1500);
+    }, 3000);
+  }
+
+  markMessageProcessed(id) {
+    this.processedMessageIds.add(id);
+    if (this.processedMessageIds.size > 500) {
+      const first = this.processedMessageIds.values().next().value;
+      this.processedMessageIds.delete(first);
+    }
+  }
+
+  handleIncomingPayload(payload) {
+    if (!payload || !payload.type) return;
+
+    // Deduplicate by message key to prevent re-processing from multiple transports
+    const key = payload.msgId || `${payload.senderId}_${payload.timestamp}_${payload.type}`;
+    if (this.processedActionKeys.has(key)) return;
+    this.processedActionKeys.add(key);
+    if (this.processedActionKeys.size > 500) {
+      const first = this.processedActionKeys.values().next().value;
+      this.processedActionKeys.delete(first);
+    }
+
+    this.notifyListeners(payload);
   }
 
   // Start two-way continuous heartbeat to ensure mobile & PC always see each other
@@ -147,15 +198,15 @@ class MultiplayerManager {
           });
         }
       } catch (e) {}
-    }, 2000);
+    }, 2500);
   }
 
   handleStorageEvent = (e) => {
     if (e.key === `sports_auction_sync_${this.roomCode}` && e.newValue) {
       try {
         const payload = JSON.parse(e.newValue);
-        if (payload.senderId !== this.clientId) {
-          this.notifyListeners(payload);
+        if (payload && payload.senderId !== this.clientId) {
+          this.handleIncomingPayload(payload);
         }
       } catch (err) {}
     }
@@ -163,14 +214,21 @@ class MultiplayerManager {
 
   // Broadcast an action to all connected participants (Mobile + PC + Tabs)
   broadcast(action) {
+    if (!this.roomCode) return;
+
+    const msgId = 'msg_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
     const payload = {
       ...action,
+      msgId,
       roomCode: this.roomCode,
       senderId: this.clientId,
       senderTeamId: this.userTeamId,
       senderName: this.userName,
       timestamp: Date.now()
     };
+
+    // Mark as locally processed so we never process our own broadcast
+    this.processedActionKeys.add(msgId);
 
     // 1. BroadcastChannel (local tabs on same computer)
     if (this.channel) {
@@ -187,10 +245,13 @@ class MultiplayerManager {
     // 3. Global Cloud Relay (Phone <-> PC cross-device over internet)
     const topic = `sports-auction-${this.roomCode.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
     try {
-      fetch(`https://ntfy.sh/${topic}`, {
+      fetch('https://ntfy.sh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          topic,
+          message: JSON.stringify(payload)
+        })
       }).catch(() => {});
     } catch (e) {
       console.warn('Relay publish error:', e);
@@ -254,6 +315,7 @@ class MultiplayerManager {
       try { this.ws.close(); } catch (e) {}
       this.ws = null;
     }
+    this.wsConnected = false;
     this.listeners.clear();
   }
 }

@@ -218,13 +218,18 @@ export default function WaitingRoom({
                   </div>
 
                   <div>
-                    {!isUserTeam && (
+                    {!isUserTeam && !isClaimed && (
                       <button
                         onClick={() => onSwitchTeam(team.id)}
                         className="py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-colors border border-slate-700"
                       >
-                        {isClaimed ? 'Take Over' : 'Claim'}
+                        Claim
                       </button>
+                    )}
+                    {!isUserTeam && isClaimed && (
+                      <span className="text-[11px] text-slate-500 font-bold px-2 py-1 rounded bg-slate-950/80 border border-slate-800">
+                        Taken
+                      </span>
                     )}
                   </div>
                 </div>

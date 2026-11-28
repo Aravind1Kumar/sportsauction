@@ -32,9 +32,9 @@ export default function RoomLobby({ onCreateRoom, onJoinRoom, initialRoomCode = 
       const unclaimed = TEAMS.find(t => !existingRoomData.claimedTeams[t.id]);
       if (unclaimed) return unclaimed.id;
     }
-    return 'CSK';
+    return initialRoomCode ? 'MI' : 'CSK';
   });
-  const [ownerName, setOwnerName] = useState('Host');
+  const [ownerName, setOwnerName] = useState(() => initialRoomCode ? '' : 'Host');
   const [roomCode, setRoomCode] = useState(() => generateRoomCode());
   const [joinCode, setJoinCode] = useState(initialRoomCode || '');
   const [visibility, setVisibility] = useState('public');
@@ -47,6 +47,8 @@ export default function RoomLobby({ onCreateRoom, onJoinRoom, initialRoomCode = 
     if (initialRoomCode) {
       setJoinCode(initialRoomCode);
       setTab('join');
+      if (ownerName === 'Host') setOwnerName('');
+      if (selectedTeamId === 'CSK') setSelectedTeamId('MI');
     }
   }, [initialRoomCode]);
 
@@ -74,10 +76,20 @@ export default function RoomLobby({ onCreateRoom, onJoinRoom, initialRoomCode = 
     const code = (targetCode || joinCode).toUpperCase().trim();
     if (!code) return;
 
+    const fallbackName = `Player_${Math.floor(100 + Math.random() * 900)}`;
+    const finalName = ownerName.trim() || fallbackName;
+
+    let finalTeamId = selectedTeamId;
+    const snap = existingRoomData?.claimedTeams || (typeof window !== 'undefined' ? JSON.parse(localStorage.getItem(`sports_auction_room_${code}`) || '{}')?.claimedTeams : null);
+    if (snap && snap[finalTeamId]) {
+      const unclaimed = TEAMS.find(t => !snap[t.id]);
+      if (unclaimed) finalTeamId = unclaimed.id;
+    }
+
     onJoinRoom({
       code,
-      teamId: selectedTeamId,
-      ownerName: ownerName.trim() || 'Player'
+      teamId: finalTeamId,
+      ownerName: finalName
     });
   };
 
@@ -113,7 +125,10 @@ export default function RoomLobby({ onCreateRoom, onJoinRoom, initialRoomCode = 
         {/* Tab Switcher: Create Room / Join Room / Browse Rooms */}
         <div className="mt-6 inline-flex items-center gap-2 p-1.5 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl">
           <button
-            onClick={() => setTab('create')}
+            onClick={() => {
+              setTab('create');
+              if (!ownerName || ownerName.startsWith('Player_')) setOwnerName('Host');
+            }}
             className={`px-5 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
               tab === 'create'
                 ? 'bg-amber-500 text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.35)]'
@@ -125,7 +140,11 @@ export default function RoomLobby({ onCreateRoom, onJoinRoom, initialRoomCode = 
           </button>
 
           <button
-            onClick={() => setTab('join')}
+            onClick={() => {
+              setTab('join');
+              if (ownerName === 'Host') setOwnerName('');
+              if (selectedTeamId === 'CSK') setSelectedTeamId('MI');
+            }}
             className={`px-5 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 ${
               tab === 'join'
                 ? 'bg-amber-500 text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.35)]'
@@ -428,7 +447,7 @@ export default function RoomLobby({ onCreateRoom, onJoinRoom, initialRoomCode = 
                 type="text"
                 value={ownerName}
                 onChange={(e) => setOwnerName(e.target.value)}
-                placeholder="e.g. Master Strategist"
+                placeholder="e.g. Master Strategist (or leave empty for random)"
                 className="w-full py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold text-sm focus:outline-none focus:border-amber-400"
               />
             </div>
@@ -471,7 +490,7 @@ export default function RoomLobby({ onCreateRoom, onJoinRoom, initialRoomCode = 
                         {t.shortName}
                       </div>
                       <span className="text-[10px] font-bold truncate max-w-full">
-                        {isClaimed ? 'Claimed' : t.shortName}
+                        {isClaimed ? (existingRoomData.claimedTeams[t.id]?.name || 'Claimed') : t.shortName}
                       </span>
                     </button>
                   );
