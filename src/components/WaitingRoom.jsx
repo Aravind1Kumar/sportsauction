@@ -1,103 +1,91 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { TEAMS } from '../data/teams';
 import { formatMoney } from '../utils/rules';
-import { multiplayer } from '../utils/multiplayer';
-import { 
-  Trophy, 
-  Copy, 
-  Share2, 
-  Check, 
-  Users, 
-  Crown, 
-  Play, 
-  MessageSquare, 
-  Send, 
-  Bot, 
-  Sparkles,
+import WarRoomChat from './WarRoomChat';
+import {
+  Copy,
+  Check,
+  Users,
+  Crown,
+  Play,
+  Bot,
   ArrowLeft,
   Shield,
-  Clock,
-  DollarSign,
-  Wifi,
-  Radio
+  Eye,
+  Sparkles,
+  Share2,
+  Globe,
+  Lock
 } from 'lucide-react';
+
+function FranchiseAvatar({ team }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div
+      className="w-11 h-11 rounded-xl flex items-center justify-center p-1 shadow shrink-0 font-black text-xs"
+      style={{ backgroundColor: team.primaryColor, color: team.textColor }}
+    >
+      {team.logo && !failed ? (
+        <img
+          src={team.logo}
+          alt={team.shortName}
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-contain"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <span>{team.shortName}</span>
+      )}
+    </div>
+  );
+}
 
 export default function WaitingRoom({
   room,
   userTeamId,
+  isSpectator,
   isHost,
-  chatMessages: externalChatMessages,
-  onSendMessage: externalOnSendMessage,
-  onSwitchTeam,
+  currentClientId,
+  serverConnected,
+  chatMessages,
+  typingUsers,
+  recentReactions,
+  onSendMessage,
+  onTypingChange,
+  onSendReaction,
+  onSwitchSeat,
+  onUpdateSettings,
   onStartAuction,
-  onLeaveRoom
+  onLeaveRoom,
+  actionError = ''
 }) {
-  const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [localChatMessages, setLocalChatMessages] = useState([
-    { sender: 'System', text: `Room ${room.code} is open! Share the code or invite link with your friends to play together.`, time: 'Just now' },
-    { sender: 'System', text: 'Waiting for players to join and claim their franchises...', time: 'Just now' }
-  ]);
-  const [inputText, setInputText] = useState('');
-  const [fillBots, setFillBots] = useState(false);
-  const [isRelayConnected, setIsRelayConnected] = useState(multiplayer.isConnected);
-
-  useEffect(() => {
-    return multiplayer.subscribeStatus((connected) => setIsRelayConnected(connected));
-  }, []);
-
-  const chatMessages = externalChatMessages || localChatMessages;
+  const [copiedType, setCopiedType] = useState(null);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
   const inviteLink = `${origin}${pathname}?room=${room.code}`;
 
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(room.code);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
-  };
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(inviteLink);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
-  };
-
-  const handleShareWhatsApp = () => {
-    const text = `Join my IPL Sports Auction room! Room Code: ${room.code} \nClick to join directly: ${inviteLink}`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
-  };
-
-  const handleSendMessage = (e) => {
-    e.preventDefault();
-    if (!inputText.trim()) return;
-
-    const userTeam = TEAMS.find(t => t.id === userTeamId);
-    const newMsg = {
-      sender: `${userTeam?.shortName || 'You'}`,
-      text: inputText.trim(),
-      time: 'Now'
-    };
-
-    if (externalOnSendMessage) {
-      externalOnSendMessage(newMsg);
-    } else {
-      setLocalChatMessages(prev => [...prev, newMsg]);
+  const copyText = (text, label) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text).catch(() => {});
     }
-    setInputText('');
+    setCopiedType(label);
+    setTimeout(() => setCopiedType(null), 2000);
   };
 
-  const humanPlayersCount = room.claimedTeams ? Object.keys(room.claimedTeams).length : 1;
-  const claimedCount = humanPlayersCount;
+  const humanPlayersCount = room.claimedTeams ? Object.keys(room.claimedTeams).length : 0;
+  const spectators = room.spectators || [];
+  const fillBots = Boolean(room.fillBots);
+  const rtmEnabled = room.rtmEnabled !== false;
+  const isMini = room.gameMode === 'mini';
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between">
-      
-      {/* Top Header */}
-      <header className="p-4 sm:p-6 bg-slate-900/90 border-b border-slate-800 backdrop-blur-xl sticky top-0 z-40 flex flex-wrap items-center justify-between gap-4">
+      {/* Sticky Lobby Header */}
+      <header className="px-4 sm:px-6 py-4 bg-slate-900/95 border-b border-slate-800 backdrop-blur-xl sticky top-0 z-40 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={onLeaveRoom}
             className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
             title="Leave Room"
@@ -106,274 +94,300 @@ export default function WaitingRoom({
           </button>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xl font-black text-white uppercase">
-                Room <span className="text-amber-400">{room.code}</span>
+              <span className="text-xl font-black text-white tracking-tight">
+                Room <span className="text-amber-400 tabular-nums">{room.code}</span>
               </span>
-              <span className="text-[11px] font-black bg-amber-500/20 text-amber-400 border border-amber-500/40 px-2.5 py-0.5 rounded-full">
-                {room.modeName || 'IPL Mega Auction'}
+              <span className="text-xs text-slate-400 font-semibold">
+                · {room.modeName || 'IPL 2026 Mega Auction'}
               </span>
-              <span className={`inline-flex items-center gap-1.5 text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
-                isRelayConnected 
-                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' 
-                  : 'bg-amber-500/15 text-amber-400 border-amber-500/30 animate-pulse'
-              }`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${isRelayConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                <span>{isRelayConnected ? 'Live Relay 🟢' : 'Connecting Relay 🟡'}</span>
+              <span className="text-xs font-semibold flex items-center gap-1 text-slate-400">
+                <span>·</span>
+                <span className={serverConnected ? 'text-emerald-400' : 'text-amber-400'}>
+                  {serverConnected ? 'Connected' : 'Reconnecting...'}
+                </span>
               </span>
             </div>
-            <p className="text-xs text-slate-400">Pre-Auction Lobby • Claim your franchise & invite friends</p>
+            <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
+              {humanPlayersCount}/10 franchises claimed
+              {spectators.length > 0 ? ` · ${spectators.length} spectators` : ''}
+              {' · '}
+              {isMini ? 'Official 2026 Mini Purses' : `Purse ${formatMoney(room.startingPurse || 120)}`}
+              {' · '}
+              {room.bidTimer || 10}s timer
+            </p>
           </div>
         </div>
 
-        {/* Share & Invite Buttons */}
+        {/* Share & Invite Actions (no window.open) */}
         <div className="flex items-center gap-2 flex-wrap">
           <button
-            onClick={handleCopyCode}
-            className="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-black text-xs flex items-center gap-2 border border-amber-500/40 transition-all shadow"
-            title="Copy 6-Character Room Code"
+            type="button"
+            onClick={() => copyText(room.code, 'code')}
+            className="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold text-xs flex items-center gap-1.5 border border-amber-500/30 transition-colors whitespace-nowrap"
           >
-            {copiedCode ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-amber-400" />}
-            <span>{copiedCode ? 'Code Copied!' : `Code: ${room.code}`}</span>
+            {copiedType === 'code' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-amber-400" />}
+            <span>{copiedType === 'code' ? 'Code Copied' : `Code: ${room.code}`}</span>
           </button>
 
           <button
-            onClick={handleCopyLink}
-            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-2 border border-slate-700 transition-all shadow"
+            type="button"
+            onClick={() => copyText(inviteLink, 'link')}
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1.5 border border-slate-700 transition-colors whitespace-nowrap"
           >
-            {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-amber-400" />}
-            <span>{copiedLink ? 'Link Copied!' : 'Copy Direct Link'}</span>
-          </button>
-
-          <button
-            onClick={handleShareWhatsApp}
-            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 transition-all shadow"
-          >
-            <Share2 className="w-4 h-4" />
-            <span className="hidden sm:inline">WhatsApp</span>
+            {copiedType === 'link' ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4 text-amber-400" />}
+            <span>{copiedType === 'link' ? 'Invite Link Copied' : 'Copy Invite Link'}</span>
           </button>
         </div>
       </header>
 
-      {/* Main Lobby Grid */}
+      {/* Main Content */}
       <main className="max-w-7xl mx-auto w-full p-4 sm:p-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        {/* LEFT (8 cols): 10 Franchise Claim Slots */}
+        {/* LEFT (8 cols): 10 IPL Franchise Seats + Spectators */}
         <div className="lg:col-span-8 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-black text-white flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-extrabold text-white flex items-center gap-2">
               <Shield className="w-5 h-5 text-amber-400" />
-              <span>Franchise Table ({claimedCount}/10 Claimed)</span>
+              <span>Franchise Table ({humanPlayersCount}/10 Claimed)</span>
             </h2>
-            <div className="text-xs text-slate-400 flex items-center gap-4">
-              <span>💰 Purse: {formatMoney(room.startingPurse || 120.0)}</span>
-              <span>⏱️ Timer: {room.bidTimer || 10}s</span>
-            </div>
+            {!isSpectator && !isHost && (
+              <button
+                type="button"
+                onClick={() => onSwitchSeat({ toSpectator: true })}
+                className="text-xs font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1.5"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Switch to Spectator</span>
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {TEAMS.map(team => {
-              const claimedBy = room.claimedTeams ? room.claimedTeams[team.id] : null;
-              const isUserTeam = team.id === userTeamId;
-              const isClaimed = !!claimedBy;
+          {actionError && (
+            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 font-semibold">
+              {actionError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {TEAMS.map((team) => {
+              const claimedBy = room.claimedTeams?.[team.id] || null;
+              const isUserTeam = !isSpectator && team.id === userTeamId;
+              const isClaimed = Boolean(claimedBy);
 
               return (
                 <div
                   key={team.id}
-                  className={`p-4 rounded-2xl border transition-all flex items-center justify-between ${
+                  className={`p-3.5 rounded-2xl border transition-colors flex items-center justify-between gap-3 ${
                     isUserTeam
-                      ? 'bg-slate-900 border-amber-400 shadow-[0_0_20px_rgba(250,204,21,0.25)]'
+                      ? 'bg-slate-900 border-amber-400 shadow-[0_0_20px_rgba(250,204,21,0.18)]'
                       : isClaimed
                       ? 'bg-slate-900/80 border-slate-800'
-                      : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700'
+                      : 'bg-slate-950/70 border-slate-800/80 hover:border-slate-700'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div 
-                      className="w-11 h-11 rounded-xl flex items-center justify-center p-1 shadow"
-                      style={{ backgroundColor: team.primaryColor, color: team.textColor }}
-                    >
-                      {team.logo ? (
-                        <img 
-                          src={team.logo} 
-                          alt={team.shortName} 
-                          className="w-full h-full object-contain"
-                          onError={(e) => {
-                            e.target.style.display = 'none';
-                            e.target.parentElement.innerText = team.shortName;
-                          }}
-                        />
-                      ) : (
-                        <span className="font-black text-xs">{team.shortName}</span>
-                      )}
-                    </div>
-                    <div>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <FranchiseAvatar team={team} />
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-extrabold text-white">{team.name}</span>
+                        <span className="text-sm font-extrabold text-white truncate">{team.name}</span>
                         {isUserTeam && (
-                          <span className="text-[9px] bg-amber-400 text-slate-950 font-black px-1.5 py-0.5 rounded">
-                            YOU
-                          </span>
+                          <span className="text-[10px] font-black text-amber-400 shrink-0">YOU</span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs mt-0.5 flex items-center gap-1.5 flex-wrap">
                         {isClaimed ? (
                           <span className="text-emerald-400 font-bold flex items-center gap-1">
                             {claimedBy.isHost && <Crown className="w-3 h-3 text-amber-400" />}
-                            {claimedBy.name}
+                            <span>{claimedBy.name}</span>
+                            {!claimedBy.connected && (
+                              <span className="text-amber-400 font-normal">· Reconnecting</span>
+                            )}
                           </span>
                         ) : fillBots ? (
-                          <span className="text-slate-500 flex items-center gap-1">
-                            <Bot className="w-3 h-3 text-cyan-400" />
-                            <span>AI Franchise Bot</span>
+                          <span className="text-cyan-400/90 flex items-center gap-1 font-medium">
+                            <Bot className="w-3 h-3" />
+                            <span>CPU Rival Bot</span>
                           </span>
                         ) : (
-                          <span className="text-slate-600">Vacant</span>
+                          <span className="text-slate-500">Open Seat</span>
+                        )}
+                        {isMini && (
+                          <span className="text-[11px] text-slate-400 tabular-nums">
+                            · {formatMoney(team.mini2026Purse)} · {team.mini2026Retained}R
+                          </span>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  <div>
+                  <div className="shrink-0">
                     {!isUserTeam && !isClaimed && (
                       <button
-                        onClick={() => onSwitchTeam(team.id)}
-                        className="py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-colors border border-slate-700"
+                        type="button"
+                        onClick={() => onSwitchSeat({ newTeamId: team.id })}
+                        className="py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition-colors border border-slate-700 whitespace-nowrap"
                       >
                         Claim
                       </button>
                     )}
                     {!isUserTeam && isClaimed && (
-                      <span className="text-[11px] text-slate-500 font-bold px-2 py-1 rounded bg-slate-950/80 border border-slate-800">
-                        Taken
-                      </span>
+                      <span className="text-[11px] text-slate-500 font-semibold">Taken</span>
                     )}
                   </div>
                 </div>
               );
             })}
           </div>
+
+          {/* Spectators Strip */}
+          <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-slate-300">
+              <Eye className="w-4 h-4 text-sky-400" />
+              <span className="font-bold text-white">Spectators ({spectators.length})</span>
+              {spectators.length > 0 ? (
+                <span className="text-slate-400">
+                  · {spectators.map((s) => s.name).join(', ')}
+                </span>
+              ) : (
+                <span className="text-slate-500">· Anyone can watch live even after the auction starts</span>
+              )}
+            </div>
+            {isSpectator && (
+              <span className="text-xs font-bold text-sky-400">You are in Spectator Mode</span>
+            )}
+          </div>
         </div>
 
-        {/* RIGHT (4 cols): Live Room Chat & Host Start Panel */}
+        {/* RIGHT (4 cols): Host Launch Controls + War Room Chat */}
         <div className="lg:col-span-4 flex flex-col gap-4">
-          
-          {/* Start Auction Control Box */}
-          <div className="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-xl">
-            <h3 className="text-base font-black text-white mb-2 flex items-center gap-2">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <h3 className="text-sm font-extrabold text-white mb-3 flex items-center gap-2">
               <Play className="w-4 h-4 text-amber-400" />
-              <span>Launch Auction Arena</span>
+              <span>Auction Controls</span>
             </h3>
 
-            {/* Smart Bots Toggle */}
-            <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Bot className="w-4 h-4 text-cyan-400" />
-                <div>
-                  <div className="text-xs font-bold text-white">Fill Remaining with AI Bots</div>
-                  <div className="text-[10px] text-slate-400">Auto-pilot unassigned franchises</div>
+            {/* Room Settings (Editable by Host, Read-only for Guests) */}
+            <div className="space-y-2.5 mb-4">
+              <label
+                className={`p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between gap-2 ${
+                  isHost ? 'cursor-pointer' : 'opacity-80'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Bot className="w-4 h-4 text-cyan-400 shrink-0" />
+                  <div>
+                    <div className="text-xs font-bold text-white">CPU Rival Bots</div>
+                    <div className="text-[11px] text-slate-400">Auto-bid for unclaimed franchises</div>
+                  </div>
                 </div>
-              </div>
-              <input 
-                type="checkbox" 
-                checked={fillBots} 
-                onChange={(e) => setFillBots(e.target.checked)}
-                className="w-4 h-4 accent-amber-400 rounded cursor-pointer"
-              />
+                <input
+                  type="checkbox"
+                  disabled={!isHost}
+                  checked={fillBots}
+                  onChange={(e) => onUpdateSettings({ fillBots: e.target.checked })}
+                  className="w-4 h-4 accent-amber-400 cursor-pointer disabled:cursor-not-allowed"
+                />
+              </label>
+
+              <label
+                className={`p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between gap-2 ${
+                  isHost ? 'cursor-pointer' : 'opacity-80'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                  <div>
+                    <div className="text-xs font-bold text-white">2-Step Right-to-Match (RTM)</div>
+                    <div className="text-[11px] text-slate-400">Previous franchise claim + counter-hike</div>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={!isHost}
+                  checked={rtmEnabled}
+                  onChange={(e) => onUpdateSettings({ rtmEnabled: e.target.checked })}
+                  className="w-4 h-4 accent-amber-400 cursor-pointer disabled:cursor-not-allowed"
+                />
+              </label>
+
+              {isHost && (
+                <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
+                  <span className="text-slate-400 font-semibold flex items-center gap-1.5">
+                    {room.visibility === 'public' ? (
+                      <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                    )}
+                    <span>Listing: {room.visibility === 'public' ? 'Public' : 'Private'}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateSettings({
+                        visibility: room.visibility === 'public' ? 'private' : 'public'
+                      })
+                    }
+                    className="text-amber-400 hover:text-amber-300 font-bold"
+                  >
+                    Switch
+                  </button>
+                </div>
+              )}
             </div>
 
-            {/* Start Button & Launch Control */}
             {isHost ? (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 <button
+                  type="button"
                   disabled={humanPlayersCount < 2 && !fillBots}
-                  onClick={() => onStartAuction({ fillBots })}
-                  className={`w-full py-4 px-4 font-black text-base uppercase rounded-2xl transition-all flex items-center justify-center gap-2 ${
+                  onClick={() => onStartAuction({ fillBots, rtmEnabled })}
+                  className={`w-full py-3.5 px-4 font-black text-sm rounded-xl transition-colors flex items-center justify-center gap-2 ${
                     humanPlayersCount >= 2 || fillBots
-                      ? 'bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-[0_10px_25px_rgba(16,185,129,0.35)] cursor-pointer transform hover:scale-[1.02] active:scale-[0.98]'
-                      : 'bg-slate-800/80 text-slate-500 border border-slate-700/60 cursor-not-allowed opacity-60'
+                      ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer shadow-lg'
+                      : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
                   }`}
                 >
-                  <Play className="w-5 h-5 fill-current" />
+                  <Play className="w-4 h-4 fill-current" />
                   <span>
                     {humanPlayersCount >= 2
-                      ? `Start Multiplayer Auction (${humanPlayersCount} Players Ready) 🔨`
+                      ? `Start Auction (${humanPlayersCount} Owners)`
                       : fillBots
-                      ? `Start Auction with Bots 🔨`
-                      : `Waiting for Players (${humanPlayersCount}/2 Min) 🔒`}
+                      ? 'Start Auction with CPU Bots'
+                      : `Need 2 Owners or Enable Bots (${humanPlayersCount}/2)`}
                   </span>
                 </button>
-
                 {humanPlayersCount < 2 && !fillBots && (
-                  <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs">
-                    <div className="flex items-center gap-2 text-amber-300 font-bold mb-1">
-                      <Users className="w-4 h-4 animate-pulse text-amber-400" />
-                      <span>Minimum 2 Human Players Required</span>
-                    </div>
-                    <p className="text-slate-300 text-[11px] leading-relaxed">
-                      At least one friend must join room <strong className="text-amber-400 font-mono tracking-wider">{room.code}</strong> before you can start the multiplayer auction. Share your code or direct link above!
-                    </p>
-                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Invite a friend with code <strong className="text-amber-400">{room.code}</strong> or toggle <strong className="text-cyan-400">CPU Rival Bots</strong> to start solo right away.
+                  </p>
                 )}
               </div>
             ) : (
-              <div className="text-center py-4 px-4 bg-slate-950/80 rounded-2xl border border-slate-800 text-xs text-slate-300 space-y-2">
-                <div className="font-black text-amber-400 flex items-center justify-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>
-                    {humanPlayersCount >= 2 
-                      ? `Connected • ${humanPlayersCount} Players in Room` 
-                      : `Connected to Room ${room.code}`}
-                  </span>
+              <div className="p-3.5 bg-slate-950 rounded-xl border border-slate-800 text-center text-xs text-slate-300 space-y-1">
+                <div className="font-bold text-amber-400 flex items-center justify-center gap-1.5">
+                  <Users className="w-4 h-4" />
+                  <span>Waiting for Host ({room.hostName})</span>
                 </div>
-                <p className="text-xs text-slate-400">
-                  {humanPlayersCount >= 2
-                    ? 'All players ready! Waiting for room host to launch the auction arena...'
-                    : 'Waiting for room host and players to claim franchises...'}
+                <p className="text-[11px] text-slate-400">
+                  The auction arena will open automatically for everyone when the host starts.
                 </p>
               </div>
             )}
           </div>
 
-          {/* Live Room Chat Box */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 flex-1 flex flex-col justify-between h-72">
-            <div className="text-xs font-black uppercase text-slate-400 mb-2 flex items-center gap-1.5 pb-2 border-b border-slate-800">
-              <MessageSquare className="w-3.5 h-3.5 text-amber-400" />
-              <span>Lobby Room Chat</span>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-              {chatMessages.map((msg, i) => (
-                <div key={i} className="text-xs p-2 rounded-xl bg-slate-950 border border-slate-800/80">
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
-                    <span className="font-bold text-amber-400">{msg.sender}</span>
-                    <span>{msg.time}</span>
-                  </div>
-                  <div className="text-slate-200">{msg.text}</div>
-                </div>
-              ))}
-            </div>
-
-            <form onSubmit={handleSendMessage} className="mt-3 flex items-center gap-2">
-              <input
-                type="text"
-                placeholder="Chat in room..."
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                className="flex-1 py-2 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-              />
-              <button
-                type="submit"
-                className="p-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors"
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </form>
-          </div>
-
+          {/* Live War Room Chat */}
+          <WarRoomChat
+            title="Lobby War Room"
+            messages={chatMessages}
+            typingUsers={typingUsers}
+            recentReactions={recentReactions}
+            currentClientId={currentClientId}
+            onSendMessage={onSendMessage}
+            onTypingChange={onTypingChange}
+            onSendReaction={onSendReaction}
+            compact
+          />
         </div>
-
       </main>
-
     </div>
   );
 }

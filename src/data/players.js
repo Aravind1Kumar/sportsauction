@@ -12,6 +12,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Marquee 1',
     tier: 1,
+    previousTeamId: 'RCB',
     image: 'https://scores.iplt20.com/ipl/playerimages/Virat%20Kohli.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Virat%20Kohli.png',
     iplStats: {
@@ -66,6 +67,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Marquee 1',
     tier: 1,
+    previousTeamId: 'MI',
     image: 'https://www.mumbaiindians.com/static-assets/images/players/large/action-shots/63755.png',
     avatarUrl: 'https://www.mumbaiindians.com/static-assets/images/players/large/action-shots/63755.png',
     iplStats: {
@@ -114,6 +116,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Marquee 1',
     tier: 1,
+    previousTeamId: 'MI',
     image: 'https://www.mumbaiindians.com/static-assets/images/players/large/action-shots/63751.png',
     avatarUrl: 'https://www.mumbaiindians.com/static-assets/images/players/large/action-shots/63751.png',
     iplStats: {
@@ -166,6 +169,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Marquee 1',
     tier: 1,
+    previousTeamId: 'SRH',
     image: 'https://scores.iplt20.com/ipl/playerimages/Heinrich%20Klaasen.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Heinrich%20Klaasen.png',
     iplStats: {
@@ -218,6 +222,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Marquee 1',
     tier: 1,
+    previousTeamId: 'SRH',
     image: 'https://d1zakxcsliwds.cloudfront.net/image-pool/7b3003ac8a264494bc7b9bea1fec1b94.png',
     avatarUrl: 'https://d1zakxcsliwds.cloudfront.net/image-pool/7b3003ac8a264494bc7b9bea1fec1b94.png',
     iplStats: {
@@ -270,6 +275,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Marquee 1',
     tier: 1,
+    previousTeamId: 'SRH',
     image: 'https://scores.iplt20.com/ipl/playerimages/Pat%20Cummins.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Pat%20Cummins.png',
     iplStats: {
@@ -319,6 +325,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Elite Batters',
     tier: 1,
+    previousTeamId: 'MI',
     image: 'https://scores.iplt20.com/ipl/playerimages/Rohit%20Sharma.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Rohit%20Sharma.png',
     iplStats: {
@@ -372,6 +379,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Elite Batters',
     tier: 1,
+    previousTeamId: 'MI',
     image: 'https://scores.iplt20.com/ipl/playerimages/Suryakumar%20Yadav.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Suryakumar%20Yadav.png',
     iplStats: {
@@ -422,6 +430,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Elite Batters',
     tier: 1,
+    previousTeamId: 'GT',
     image: 'https://scores.iplt20.com/ipl/playerimages/Shubman%20Gill.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Shubman%20Gill.png',
     iplStats: {
@@ -470,6 +479,7 @@ export const PLAYERS = [
     basePrice: 1.5,
     set: 'Elite Batters',
     tier: 1,
+    previousTeamId: 'RR',
     image: 'https://scores.iplt20.com/ipl/playerimages/Yashasvi%20Jaiswal.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Yashasvi%20Jaiswal.png',
     iplStats: {
@@ -518,6 +528,7 @@ export const PLAYERS = [
     basePrice: 1.0,
     set: 'Elite Batters',
     tier: 2,
+    previousTeamId: 'KKR',
     image: 'https://scores.iplt20.com/ipl/playerimages/Rinku%20Singh.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Rinku%20Singh.png',
     iplStats: {
@@ -564,6 +575,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Power All-Rounders',
     tier: 1,
+    previousTeamId: 'KKR',
     image: 'https://scores.iplt20.com/ipl/playerimages/Andre%20Russell.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Andre%20Russell.png',
     iplStats: {
@@ -615,6 +627,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Power All-Rounders',
     tier: 1,
+    previousTeamId: 'KKR',
     image: 'https://scores.iplt20.com/ipl/playerimages/Sunil%20Narine.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Sunil%20Narine.png',
     iplStats: {
@@ -664,6 +677,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Power All-Rounders',
     tier: 1,
+    previousTeamId: 'CSK',
     image: 'https://scores.iplt20.com/ipl/playerimages/Ravindra%20Jadeja.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Ravindra%20Jadeja.png',
     iplStats: {
@@ -713,6 +727,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Power All-Rounders',
     tier: 1,
+    previousTeamId: 'RCB',
     image: 'https://scores.iplt20.com/ipl/playerimages/Glenn%20Maxwell.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Glenn%20Maxwell.png',
     iplStats: {
@@ -763,6 +778,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Wicket-Keepers',
     tier: 1,
+    previousTeamId: 'CSK',
     image: 'https://gallery.chennaisuperkings.com/PROD/TEAM/Team1playerImg_1792068959753.png',
     avatarUrl: 'https://gallery.chennaisuperkings.com/PROD/TEAM/Team1playerImg_1792068959753.png',
     iplStats: {
@@ -815,6 +831,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Wicket-Keepers',
     tier: 1,
+    previousTeamId: 'DC',
     image: 'https://scores.iplt20.com/ipl/playerimages/Rishabh%20Pant.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Rishabh%20Pant.png',
     iplStats: {
@@ -869,6 +886,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Wicket-Keepers',
     tier: 1,
+    previousTeamId: 'RR',
     image: 'https://scores.iplt20.com/ipl/playerimages/Jos%20Buttler.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Jos%20Buttler.png',
     iplStats: {
@@ -923,6 +941,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Pace Aces',
     tier: 1,
+    previousTeamId: 'KKR',
     image: 'https://scores.iplt20.com/ipl/playerimages/Mitchell%20Starc.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Mitchell%20Starc.png',
     iplStats: {
@@ -968,6 +987,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Spin Wizards',
     tier: 1,
+    previousTeamId: 'GT',
     image: 'https://scores.iplt20.com/ipl/playerimages/Rashid%20Khan.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Rashid%20Khan.png',
     iplStats: {
@@ -1017,6 +1037,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Spin Wizards',
     tier: 1,
+    previousTeamId: 'RR',
     image: 'https://scores.iplt20.com/ipl/playerimages/Yuzvendra%20Chahal.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Yuzvendra%20Chahal.png',
     iplStats: {
@@ -1064,6 +1085,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Pace Aces',
     tier: 1,
+    previousTeamId: 'PBKS',
     image: 'https://scores.iplt20.com/ipl/playerimages/Arshdeep%20Singh.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Arshdeep%20Singh.png',
     iplStats: {
@@ -1109,6 +1131,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Pace Aces',
     tier: 1,
+    previousTeamId: 'RR',
     image: 'https://scores.iplt20.com/ipl/playerimages/Trent%20Boult.png',
     avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Trent%20Boult.png',
     iplStats: {
@@ -1152,6 +1175,7 @@ export const PLAYERS = [
     basePrice: 2.0,
     set: 'Pace Aces',
     tier: 1,
+    previousTeamId: 'PBKS',
     image: 'https://www.punjabkingsipl.in/static-assets/images/players/63611.png',
     avatarUrl: 'https://www.punjabkingsipl.in/static-assets/images/players/63611.png',
     iplStats: {
@@ -1184,5 +1208,316 @@ export const PLAYERS = [
       fourWickets: 6
     },
     bio: 'Fastest bowler to 100 IPL wickets. Penetrative pace, vicious bounce and fiery competitiveness.'
+  },
+  {
+    id: 'np_29',
+    name: 'Nicholas Pooran',
+    role: 'Wicket-Keeper',
+    isOverseas: true,
+    country: 'West Indies',
+    flag: '🇹🇹',
+    battingStyle: 'Left Handed Bat',
+    bowlingStyle: 'Right-arm Off-break',
+    basePrice: 2.0,
+    set: 'Wicket-Keepers',
+    tier: 1,
+    previousTeamId: 'LSG',
+    image: 'https://scores.iplt20.com/ipl/playerimages/Nicholas%20Pooran.png',
+    avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/Nicholas%20Pooran.png',
+    iplStats: {
+      matches: 76,
+      runs: 1769,
+      avg: 32.16,
+      strikeRate: 162.29,
+      highScore: '77',
+      fifties: 9,
+      catches: 46,
+      stumpings: 5
+    },
+    internationalStats: {
+      matches: 155,
+      runs: 4180,
+      avg: 33.4,
+      strikeRate: 136.8,
+      fifties: 24
+    },
+    domesticStats: {
+      matches: 360,
+      runs: 7950,
+      strikeRate: 151.4,
+      avg: 28.9
+    },
+    stats: {
+      matches: 76,
+      runs: 1769,
+      avg: 32.16,
+      strikeRate: 162.29,
+      highScore: '77',
+      fifties: 9,
+      catches: 46,
+      stumpings: 5
+    },
+    bio: 'Left-handed power hitter who clears any stadium boundary at will in the middle and death overs.'
+  },
+  {
+    id: 'klr_01',
+    name: 'KL Rahul',
+    role: 'Wicket-Keeper',
+    isOverseas: false,
+    country: 'India',
+    flag: '🇮🇳',
+    battingStyle: 'Right Handed Bat',
+    bowlingStyle: 'Right-arm Medium',
+    basePrice: 2.0,
+    set: 'Elite Batters',
+    tier: 1,
+    previousTeamId: 'LSG',
+    image: 'https://scores.iplt20.com/ipl/playerimages/KL%20Rahul.png',
+    avatarUrl: 'https://scores.iplt20.com/ipl/playerimages/KL%20Rahul.png',
+    iplStats: {
+      matches: 132,
+      runs: 4683,
+      avg: 45.47,
+      strikeRate: 134.61,
+      highScore: '132*',
+      fifties: 37,
+      hundreds: 4,
+      catches: 74,
+      stumpings: 7
+    },
+    internationalStats: {
+      matches: 199,
+      runs: 8050,
+      avg: 41.2,
+      strikeRate: 92.4,
+      hundreds: 17,
+      fifties: 54
+    },
+    domesticStats: {
+      matches: 226,
+      runs: 7586,
+      strikeRate: 136.1,
+      avg: 42.1
+    },
+    stats: {
+      matches: 132,
+      runs: 4683,
+      avg: 45.47,
+      strikeRate: 134.61,
+      highScore: '132*',
+      fifties: 37,
+      hundreds: 4,
+      catches: 74,
+      stumpings: 7
+    },
+    bio: 'Orange Cap winner with one of the highest career averages in IPL history and versatile leadership credentials.'
   }
 ];
+
+export const LEGENDS_ONLY_PLAYERS = [
+  {
+    id: 'abd_17',
+    name: 'AB de Villiers',
+    role: 'Batter',
+    isOverseas: true,
+    country: 'South Africa',
+    flag: '🇿🇦',
+    battingStyle: 'Right Handed Bat',
+    bowlingStyle: 'Right-arm Medium',
+    basePrice: 2.0,
+    set: 'Hall of Fame Legends',
+    tier: 1,
+    previousTeamId: 'RCB',
+    image: '',
+    avatarUrl: '',
+    iplStats: {
+      matches: 184,
+      runs: 5162,
+      avg: 39.71,
+      strikeRate: 151.69,
+      highScore: '133*',
+      fifties: 40,
+      hundreds: 3
+    },
+    internationalStats: {
+      matches: 420,
+      runs: 20014,
+      avg: 48.1,
+      strikeRate: 101.1,
+      hundreds: 47,
+      fifties: 109
+    },
+    domesticStats: {
+      matches: 340,
+      runs: 9424,
+      strikeRate: 150.1,
+      avg: 37.2
+    },
+    stats: {
+      matches: 184,
+      runs: 5162,
+      avg: 39.71,
+      strikeRate: 151.69,
+      highScore: '133*',
+      fifties: 40,
+      hundreds: 3
+    },
+    bio: 'Original Mr. 360. Unmatched shot-making genius and 25-time IPL Player of the Match.'
+  },
+  {
+    id: 'cg_333',
+    name: 'Chris Gayle',
+    role: 'Batter',
+    isOverseas: true,
+    country: 'West Indies',
+    flag: '🇯🇲',
+    battingStyle: 'Left Handed Bat',
+    bowlingStyle: 'Right-arm Off-break',
+    basePrice: 2.0,
+    set: 'Hall of Fame Legends',
+    tier: 1,
+    previousTeamId: 'PBKS',
+    image: '',
+    avatarUrl: '',
+    iplStats: {
+      matches: 142,
+      runs: 4965,
+      avg: 39.72,
+      strikeRate: 148.96,
+      highScore: '175*',
+      fifties: 31,
+      hundreds: 6
+    },
+    internationalStats: {
+      matches: 483,
+      runs: 19593,
+      avg: 38.4,
+      strikeRate: 90.2,
+      hundreds: 42,
+      fifties: 105
+    },
+    domesticStats: {
+      matches: 463,
+      runs: 14562,
+      strikeRate: 144.8,
+      avg: 36.2
+    },
+    stats: {
+      matches: 142,
+      runs: 4965,
+      avg: 39.72,
+      strikeRate: 148.96,
+      highScore: '175*',
+      fifties: 31,
+      hundreds: 6
+    },
+    bio: 'The Universe Boss. Record 175* off 66 balls and 357 IPL sixes.'
+  },
+  {
+    id: 'sr_03',
+    name: 'Suresh Raina',
+    role: 'Batter',
+    isOverseas: false,
+    country: 'India',
+    flag: '🇮🇳',
+    battingStyle: 'Left Handed Bat',
+    bowlingStyle: 'Right-arm Off-break',
+    basePrice: 2.0,
+    set: 'Hall of Fame Legends',
+    tier: 1,
+    previousTeamId: 'CSK',
+    image: '',
+    avatarUrl: '',
+    iplStats: {
+      matches: 205,
+      runs: 5528,
+      avg: 32.52,
+      strikeRate: 136.73,
+      highScore: '100*',
+      fifties: 39,
+      hundreds: 1,
+      wickets: 25
+    },
+    internationalStats: {
+      matches: 322,
+      runs: 7988,
+      avg: 34.1,
+      strikeRate: 97.6,
+      hundreds: 7,
+      fifties: 48
+    },
+    domesticStats: {
+      matches: 336,
+      runs: 8654,
+      strikeRate: 137.5,
+      avg: 32.1
+    },
+    stats: {
+      matches: 205,
+      runs: 5528,
+      avg: 32.52,
+      strikeRate: 136.73,
+      highScore: '100*',
+      fifties: 39,
+      hundreds: 1,
+      wickets: 25
+    },
+    bio: 'Mr. IPL. Iconic No. 3 match-winner, electric fielder, and four-time IPL champion.'
+  },
+  {
+    id: 'lm_99',
+    name: 'Lasith Malinga',
+    role: 'Bowler',
+    isOverseas: true,
+    country: 'Sri Lanka',
+    flag: '🇱🇰',
+    battingStyle: 'Right Handed Bat',
+    bowlingStyle: 'Right-arm Fast Sling',
+    basePrice: 2.0,
+    set: 'Hall of Fame Legends',
+    tier: 1,
+    previousTeamId: 'MI',
+    image: '',
+    avatarUrl: '',
+    iplStats: {
+      matches: 122,
+      wickets: 170,
+      economy: 7.14,
+      bowlingAvg: 19.79,
+      bestBowling: '5/13',
+      fourWickets: 6,
+      fiveWickets: 1
+    },
+    internationalStats: {
+      matches: 340,
+      wickets: 546,
+      bowlingAvg: 25.1,
+      economy: 5.5,
+      fiveWickets: 13
+    },
+    domesticStats: {
+      matches: 295,
+      wickets: 390,
+      economy: 7.07,
+      bowlingAvg: 19.6
+    },
+    stats: {
+      matches: 122,
+      wickets: 170,
+      economy: 7.14,
+      bowlingAvg: 19.79,
+      bestBowling: '5/13',
+      fourWickets: 6,
+      fiveWickets: 1
+    },
+    bio: 'Slinga Malinga. Toe-crushing yorkers, 4-time IPL champion, and clutch final-over specialist.'
+  }
+];
+
+export function getPlayersForMode(gameMode = 'mega') {
+  if (gameMode === 'legends') {
+    return [...LEGENDS_ONLY_PLAYERS, ...PLAYERS].map(p => ({ ...p }));
+  }
+  return PLAYERS.map(p => ({ ...p }));
+}
+

@@ -1,0 +1,5 @@
+{
+  "name": "Sports Auction - Premier IPL Multiplayer Simulator",
+  "description": "Real-time multiplayer IPL cricket auction simulator with Express and Socket.IO authoritative rooms, Mega/Mini/Legends modes, 2-step Right-to-Match counter-hikes, jump bids, target watchlists, spectator mode, optional CPU bots, and live war room chat.",
+  "requestFramePermissions": []
+}
