@@ -47,6 +47,7 @@ export default function WaitingRoom({
   isHost,
   currentClientId,
   serverConnected,
+  transportMode = 'checking',
   chatMessages,
   typingUsers,
   recentReactions,
@@ -102,8 +103,14 @@ export default function WaitingRoom({
               </span>
               <span className="text-xs font-semibold flex items-center gap-1 text-slate-400">
                 <span>·</span>
-                <span className={serverConnected ? 'text-emerald-400' : 'text-amber-400'}>
-                  {serverConnected ? 'Connected' : 'Reconnecting...'}
+                <span className={transportMode === 'p2p' || serverConnected ? 'text-emerald-400' : 'text-amber-400'}>
+                  {transportMode === 'p2p'
+                    ? isHost
+                      ? 'Direct P2P Host'
+                      : 'Connected to Host'
+                    : serverConnected
+                    ? 'Connected'
+                    : 'Reconnecting...'}
                 </span>
               </span>
             </div>

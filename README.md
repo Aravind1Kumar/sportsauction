@@ -52,12 +52,15 @@ npm run dev
 
 Visit `http://localhost:3000` in your browser.
 
-### Build for Production
+### Build & Deploy
 
-```bash
-npm run build
-npm run preview
-```
+- **Full-Stack Server** (recommended for shared global public room directory):
+  ```bash
+  npm run build
+  npm start
+  ```
+- **Static Hosting (e.g. Vercel)**:
+  When deployed as a static Vite build without `server.ts`, the app automatically activates its built-in **PeerJS WebRTC + BroadcastChannel P2P Relay**, allowing room creation, invite links, bidding, 2-step RTM, CPU bots, and live war room chat to work right in the browser. You can also point a Vercel frontend to a hosted `server.ts` instance by setting `VITE_SERVER_URL`.
 
 ---
 

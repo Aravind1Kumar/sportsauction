@@ -33,6 +33,7 @@ export default function App() {
   // Authoritative server room state (null while in lobby)
   const [room, setRoom] = useState(null);
   const [serverConnected, setServerConnected] = useState(multiplayer.isConnected);
+  const [transportMode, setTransportMode] = useState(multiplayer.mode);
   const [lobbyError, setLobbyError] = useState('');
   const [actionError, setActionError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,10 +81,15 @@ export default function App() {
     }
   }, [room?.code]);
 
-  // Subscribe to Socket.IO authoritative server streams
+  // Subscribe to Socket.IO / P2P authoritative state streams
   useEffect(() => {
-    const unsubStatus = multiplayer.subscribeStatus((connected) => {
-      setServerConnected(connected);
+    const unsubStatus = multiplayer.subscribeStatus((status) => {
+      if (typeof status === 'boolean') {
+        setServerConnected(status);
+      } else if (status) {
+        setServerConnected(Boolean(status.connected));
+        if (status.mode) setTransportMode(status.mode);
+      }
     });
 
     const unsubRoom = multiplayer.onRoomState((nextRoom) => {
@@ -302,6 +308,7 @@ export default function App() {
         onJoinRoom={handleJoinRoom}
         initialRoomCode={initialRoomCode}
         serverConnected={serverConnected}
+        transportMode={transportMode}
         errorMessage={lobbyError}
         isSubmitting={isSubmitting}
       />
@@ -318,6 +325,7 @@ export default function App() {
         isHost={isHost}
         currentClientId={clientId}
         serverConnected={serverConnected}
+        transportMode={transportMode}
         chatMessages={chatMessages}
         typingUsers={typingUsers}
         recentReactions={recentReactions}

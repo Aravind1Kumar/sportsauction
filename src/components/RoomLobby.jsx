@@ -63,6 +63,7 @@ export default function RoomLobby({
   onJoinRoom,
   initialRoomCode = '',
   serverConnected = false,
+  transportMode = 'checking',
   errorMessage = '',
   isSubmitting = false
 }) {
@@ -178,17 +179,24 @@ export default function RoomLobby({
   const refreshPublicRooms = async () => {
     setLoadingRooms(true);
     try {
-      const res = await fetch('/api/rooms');
-      if (res.ok) {
-        const data = await res.json();
-        setPublicRooms(data.rooms || []);
-      }
+      const rooms = await multiplayer.fetchPublicRooms();
+      setPublicRooms(rooms || []);
     } catch {
       // ignore
     } finally {
       setLoadingRooms(false);
     }
   };
+
+  const statusText =
+    transportMode === 'p2p'
+      ? 'Direct P2P Relay Ready'
+      : transportMode === 'socketio'
+      ? serverConnected
+        ? 'Live Server Connected'
+        : 'Reconnecting to Server...'
+      : 'Connecting...';
+  const statusPositive = transportMode === 'p2p' || serverConnected;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between relative overflow-hidden">
@@ -201,8 +209,8 @@ export default function RoomLobby({
           <Trophy className="w-4 h-4 text-amber-400" />
           <span className="text-amber-400 font-bold">IPL Multiplayer Auction Simulator</span>
           <span aria-hidden="true">·</span>
-          <span className={serverConnected ? 'text-emerald-400 font-semibold' : 'text-amber-400'}>
-            {serverConnected ? 'Live Server Connected' : 'Connecting to Server...'}
+          <span className={statusPositive ? 'text-emerald-400 font-semibold' : 'text-amber-400'}>
+            {statusText}
           </span>
         </div>
 
@@ -532,7 +540,7 @@ export default function RoomLobby({
 
               <button
                 type="button"
-                disabled={isSubmitting || !serverConnected}
+                disabled={isSubmitting}
                 onClick={handleCreate}
                 className="mt-5 w-full py-3.5 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-sm tracking-wide transition-colors flex items-center justify-center gap-2 shadow-lg"
               >
@@ -576,8 +584,14 @@ export default function RoomLobby({
                 <p className="text-[11px] text-slate-400 mt-1.5 text-center">Checking room status...</p>
               )}
               {!previewLoading && previewChecked && !roomPreview && joinCode.length >= 4 && (
-                <p className="text-[11px] text-rose-400 mt-1.5 text-center">
-                  No active room found with code {joinCode}. Check the code or create a new room.
+                <p
+                  className={`text-[11px] mt-1.5 text-center ${
+                    transportMode === 'p2p' ? 'text-slate-400' : 'text-rose-400'
+                  }`}
+                >
+                  {transportMode === 'p2p'
+                    ? `Click Join below to connect directly to host room ${joinCode} via peer relay.`
+                    : `No active room found with code ${joinCode}. Check the code or create a new room.`}
                 </p>
               )}
               {roomPreview && (
@@ -676,7 +690,7 @@ export default function RoomLobby({
 
             <button
               type="button"
-              disabled={isSubmitting || !joinCode.trim() || !serverConnected}
+              disabled={isSubmitting || !joinCode.trim()}
               onClick={() => handleJoin()}
               className="w-full py-3.5 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-sm transition-colors flex items-center justify-center gap-2"
             >
@@ -695,7 +709,7 @@ export default function RoomLobby({
           </div>
         )}
 
-        {/* TAB 3: LIVE SERVER-BACKED PUBLIC ROOMS */}
+        {/* TAB 3: LIVE PUBLIC ROOMS */}
         {tab === 'browse' && (
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -705,7 +719,9 @@ export default function RoomLobby({
                   <span>Live Public Auction Rooms</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Real-time directory synced directly from the auction server
+                  {transportMode === 'p2p'
+                    ? 'Active public rooms in this browser (share your room code or invite link for friends across devices)'
+                    : 'Real-time directory synced directly from the auction server'}
                 </p>
               </div>
               <div className="flex items-center gap-2">
